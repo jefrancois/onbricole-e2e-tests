@@ -21,7 +21,7 @@ class Settings:
     @classmethod
     def from_env(cls) -> Settings:
         return cls(
-            base_url=os.getenv("BASE_URL", "https://lpb-web-psi.vercel.app").rstrip("/"),
+            base_url=os.getenv("BASE_URL", "https://onbricole.ca").rstrip("/"),
             browser=os.getenv("BROWSER", "chrome").lower(),
             headless=os.getenv("HEADLESS", "true").lower() in {"1", "true", "yes"},
             timeout=int(os.getenv("TIMEOUT", "10")),
