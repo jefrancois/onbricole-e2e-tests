@@ -1,7 +1,7 @@
 """Fixtures partagees : configuration, drivers, fabriques de pages, rapport et captures.
 
-Trois niveaux d'isolation :
-- ``public_site`` / ``worker_site`` : navigateur partage pour toute la session, reserve aux
+Deux niveaux d'isolation :
+- ``public_site`` : navigateur partage pour toute la session, reserve aux
   tests en lecture seule (chaque test recharge sa page par URL) ;
 - ``fresh_site`` : navigateur neuf par test, pour tout test qui modifie l'etat de la session.
 """
@@ -15,7 +15,6 @@ import pytest
 from selenium.webdriver.remote.webdriver import WebDriver
 
 from framework.config import Settings
-from framework.flows.workflows import AuthFlow
 from framework.pages.page_factory import PageFactory
 from framework.utils.driver_factory import create_driver
 
@@ -49,13 +48,6 @@ def settings(request: pytest.FixtureRequest) -> Settings:
     return replace(base, browser=browser, headless=headless)
 
 
-@pytest.fixture(scope="session")
-def credentials(settings: Settings) -> tuple[str, str]:
-    if not (settings.user_email and settings.user_password):
-        pytest.skip("USER_EMAIL / USER_PASSWORD non definis (.env)")
-    return settings.user_email, settings.user_password
-
-
 # --- navigateurs ------------------------------------------------------
 @pytest.fixture
 def driver(settings: Settings) -> Iterator[WebDriver]:
@@ -71,26 +63,10 @@ def _public_driver(settings: Settings) -> Iterator[WebDriver]:
     drv.quit()
 
 
-@pytest.fixture(scope="session")
-def _worker_driver(settings: Settings, credentials: tuple[str, str]) -> Iterator[WebDriver]:
-    """Une seule connexion pour toute la session (evite de saturer le site)."""
-    drv = create_driver(settings.browser, settings.headless)
-    try:
-        AuthFlow(PageFactory(drv, settings.base_url, settings.timeout)).log_in(*credentials)
-        yield drv
-    finally:
-        drv.quit()
-
-
 # --- fabriques de pages ----------------------------------------------
 @pytest.fixture
 def public_site(_public_driver: WebDriver, settings: Settings) -> PageFactory:
     return PageFactory(_public_driver, settings.base_url, settings.timeout)
-
-
-@pytest.fixture
-def worker_site(_worker_driver: WebDriver, settings: Settings) -> PageFactory:
-    return PageFactory(_worker_driver, settings.base_url, settings.timeout)
 
 
 @pytest.fixture

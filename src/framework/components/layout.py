@@ -1,4 +1,4 @@
-"""Sections communes a toutes les pages : en-tete, pied de page, barre travailleur."""
+"""Sections communes a toutes les pages : en-tete, pied de page."""
 from __future__ import annotations
 
 from selenium.webdriver.common.by import By
@@ -47,16 +47,3 @@ class Footer(BaseComponent):
         self.scroll_into_view(link)
         self.click(link)
         self.wait_for_path(href)
-
-
-class WorkerNavBar(BaseComponent):
-    """Barre de navigation de l'espace travailleur."""
-
-    ROOT = "nav:has(a[href='/worker/candidatures'])"
-
-    def go_to(self, href: str) -> None:
-        self.click((By.CSS_SELECTOR, f"a[href='{href}']"))
-        self.wait_for_path(href)
-
-    def labels(self) -> list[str]:
-        return self.texts_of((By.CSS_SELECTOR, "a"))

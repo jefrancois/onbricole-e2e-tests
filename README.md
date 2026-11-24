@@ -9,8 +9,8 @@ Tests UI automatises avec **Python + Selenium + pytest** sur https://lpb-web-psi
 - **Tests atomiques** (un comportement par test) + **scenarios** dans `tests/test_flows.py`
 - **Attentes explicites** uniquement (pas de `sleep`, pas d'attente implicite)
 - **Configuration externalisee** (`.env`, variables d'environnement, options CLI)
-- **Isolation a 3 niveaux** : navigateur partage en lecture seule (`public_site`, `worker_site`) ou neuf par test (`fresh_site`) des qu'un test modifie la session
-- **Parametrage** des cas similaires, **markers** pour filtrer (`smoke`, `navigation`, `worker`, `flow`, `keyword`)
+- **Isolation a 2 niveaux** : navigateur partage en lecture seule (`public_site`) ou neuf par test (`fresh_site`) des qu'un test modifie la session
+- **Parametrage** des cas similaires, **markers** pour filtrer (`smoke`, `navigation`, `flow`, `keyword`)
 - **Capture d'ecran** automatique en cas d'echec (`reports/`)
 - **Lint** avec ruff, typage, structure `src/` + `tests/`
 

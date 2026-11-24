@@ -4,7 +4,6 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers --html=reports/report.html --self-contained-html"
 markers = [
     "smoke: tests rapides de non-regression",
-    "worker: tests de l'espace travailleur (connecte)",
     "flow: scenarios bout en bout composes de flux reutilisables",
     "navigation: tests de navigation des pages publiques",
     "keyword: scenarios ecrits en mots-cles (JSON), prepares pour une interface QA future",

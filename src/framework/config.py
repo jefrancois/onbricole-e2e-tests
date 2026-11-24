@@ -15,8 +15,6 @@ class Settings:
     browser: str
     headless: bool
     timeout: int
-    user_email: str
-    user_password: str
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -25,6 +23,4 @@ class Settings:
             browser=os.getenv("BROWSER", "chrome").lower(),
             headless=os.getenv("HEADLESS", "true").lower() in {"1", "true", "yes"},
             timeout=int(os.getenv("TIMEOUT", "10")),
-            user_email=os.getenv("USER_EMAIL", ""),
-            user_password=os.getenv("USER_PASSWORD", ""),
         )
