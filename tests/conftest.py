@@ -4,21 +4,32 @@ Deux niveaux d'isolation :
 - ``public_site`` : navigateur partage pour toute la session, reserve aux
   tests en lecture seule (chaque test recharge sa page par URL) ;
 - ``fresh_site`` : navigateur neuf par test, pour tout test qui modifie l'etat de la session.
+
+Utilisateurs (partagent le navigateur de ``fresh_site`` dans un meme test) :
+- ``creer_utilisateur(role, courriel=None)`` -> ``Utilisateur`` (session fermee a la fin) ;
+- ``connexion(courriel, mot_de_passe)`` -> ``PageFactory`` connectee ;
+- ``deconnexion()`` -> ``LoginPage``.
 """
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
+from expectations import MOT_DE_PASSE_PAR_DEFAUT, NOM_PAR_DEFAUT
 from selenium.webdriver.remote.webdriver import WebDriver
 
 from framework.config import Settings
 from framework.pages.page_factory import PageFactory
+from framework.pages.public_pages import HomePage, LoginPage, RegisterPage
 from framework.utils.driver_factory import create_driver
 
 REPORTS_DIR = Path(__file__).resolve().parent.parent / "reports"
+# Comptes crees pendant l'execution : (role, courriel, mot de passe), affiches a la fin.
+UTILISATEURS_CREES = pytest.StashKey[list[tuple[str, str, str]]]()
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -37,6 +48,26 @@ def pytest_configure(config: pytest.Config) -> None:
     meta = config.stash[metadata_key]
     meta["URL testee"] = settings.base_url
     meta["Navigateur"] = config.getoption("--browser") or settings.browser
+    config.stash[UTILISATEURS_CREES] = []
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus: int, config: pytest.Config) -> None:
+    utilisateurs = config.stash.get(UTILISATEURS_CREES, [])
+    if not utilisateurs:
+        return
+    terminalreporter.section(f"Utilisateurs crees ({len(utilisateurs)})")
+    for role, courriel, mot_de_passe in utilisateurs:
+        terminalreporter.write_line(f"{role:<12} {courriel}  /  {mot_de_passe}")
+
+
+def pytest_html_results_summary(prefix, summary, postfix, session) -> None:
+    utilisateurs = session.config.stash.get(UTILISATEURS_CREES, [])
+    if not utilisateurs:
+        return
+    lignes = "".join(
+        f"<li>{role} : {courriel} / {mdp}</li>" for role, courriel, mdp in utilisateurs
+    )
+    prefix.append(f"<h3>Utilisateurs crees ({len(utilisateurs)})</h3><ul>{lignes}</ul>")
 
 
 # --- configuration ----------------------------------------------------
@@ -72,6 +103,60 @@ def public_site(_public_driver: WebDriver, settings: Settings) -> PageFactory:
 @pytest.fixture
 def fresh_site(driver: WebDriver, settings: Settings) -> PageFactory:
     return PageFactory(driver, settings.base_url, settings.timeout)
+
+
+# --- utilisateurs -----------------------------------------------------
+class Utilisateur(NamedTuple):
+    courriel: str
+    mot_de_passe: str
+
+
+def courriel_genere() -> str:
+    """dehb_JJMMAAAAHHMMSS@yopmail.com"""
+    return f"dehb_{datetime.now():%d%m%Y%H%M%S}@yopmail.com"
+
+
+@pytest.fixture
+def creer_utilisateur(
+    fresh_site: PageFactory, request: pytest.FixtureRequest
+) -> Callable[..., Utilisateur]:
+    """Cree un client ou un travailleur, puis ferme la session.
+
+    Sans courriel, l'adresse est generee (``courriel_genere``). La validation du courriel
+    sur yopmail n'est pas faite : yopmail bloque les navigateurs automatises (Cloudflare),
+    et la connexion fonctionne sans validation.
+    """
+
+    def _creer(role: str, courriel: str | None = None) -> Utilisateur:
+        utilisateur = Utilisateur(courriel or courriel_genere(), MOT_DE_PASSE_PAR_DEFAUT)
+        fresh_site(RegisterPage).load().sign_up(role, NOM_PAR_DEFAUT, *utilisateur)
+        request.config.stash[UTILISATEURS_CREES].append((role, *utilisateur))
+        fresh_site(HomePage).load().user_menu.log_out()
+        return utilisateur
+
+    return _creer
+
+
+@pytest.fixture
+def connexion(fresh_site: PageFactory) -> Callable[[str, str], PageFactory]:
+    """Connecte l'utilisateur donne et renvoie la fabrique de pages du navigateur connecte."""
+
+    def _connecter(courriel: str, mot_de_passe: str) -> PageFactory:
+        fresh_site(LoginPage).load().log_in(courriel, mot_de_passe)
+        return fresh_site
+
+    return _connecter
+
+
+@pytest.fixture
+def deconnexion(fresh_site: PageFactory) -> Callable[[], LoginPage]:
+    """Deconnecte l'utilisateur courant via le menu utilisateur."""
+
+    def _deconnecter() -> LoginPage:
+        fresh_site(HomePage).load().user_menu.log_out()
+        return fresh_site(LoginPage)
+
+    return _deconnecter
 
 
 # --- rapport ----------------------------------------------------------

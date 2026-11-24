@@ -6,6 +6,8 @@ markers = [
     "smoke: tests rapides de non-regression",
     "flow: scenarios bout en bout composes de flux reutilisables",
     "navigation: tests de navigation des pages publiques",
+    "client: tests de l'espace client (connecte)",
+    "worker: tests de l'espace travailleur (connecte)",
     "keyword: scenarios ecrits en mots-cles (JSON), prepares pour une interface QA future",
 ]
 

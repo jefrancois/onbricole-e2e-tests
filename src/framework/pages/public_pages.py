@@ -102,5 +102,36 @@ class LoginPage(_AuthPage):
             raise LoginError("Connexion echouee : le menu utilisateur n'apparait pas")
 
 
+class RegisterError(RuntimeError):
+    """L'inscription n'a pas atteint l'etat attendu (pas une assertion de test)."""
+
+
 class RegisterPage(_AuthPage):
     path = "/register"
+
+    ROLES = {"client": "Trouver un travailleur", "travailleur": "Offrir mes services"}
+
+    _NAME = (By.CSS_SELECTOR, "form #name")
+    _TERMS = (By.CSS_SELECTOR, "form input[type='checkbox']")
+
+    @staticmethod
+    def _role_button(role: str) -> tuple[str, str]:
+        return (By.XPATH, f"//form//button[contains(., '{RegisterPage.ROLES[role]}')]")
+
+    def choose_role(self, role: str) -> None:
+        if role not in self.ROLES:
+            raise ValueError(f"Role '{role}' inconnu. Choix : {tuple(self.ROLES)}")
+        button = self._role_button(role)
+        self.click(button)
+        self._wait.until(lambda _: self.attribute_of(button, "aria-pressed") == "true")
+
+    def sign_up(self, role: str, name: str, email: str, password: str) -> None:
+        """Cree le compte et attend que la session soit ouverte (avatar visible)."""
+        self.choose_role(role)
+        self.type_text(self._NAME, name)
+        self.form.fill_credentials(email, password)
+        if not self.find(self._TERMS).is_selected():
+            self.click(self._TERMS)
+        self.form.submit()
+        if not self.user_menu.is_logged_in():
+            raise RegisterError(f"Inscription echouee pour {email} : aucune session ouverte")
