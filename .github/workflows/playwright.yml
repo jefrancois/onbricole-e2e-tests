@@ -1,0 +1,77 @@
+name: Tests Playwright
+
+on:
+  push:
+    branches: [Dev, main]
+    paths:
+      - "playwright/**"
+      - "shared/**"
+      - ".github/workflows/playwright.yml"
+  pull_request:
+    branches: [Dev, main]
+    paths:
+      - "playwright/**"
+      - "shared/**"
+      - ".github/workflows/playwright.yml"
+  workflow_dispatch:
+    inputs:
+      marqueur:
+        description: "Marqueur pytest a lancer (ex. smoke). Vide = tous les tests."
+        required: false
+        default: ""
+      navigateur:
+        description: "Navigateur"
+        required: false
+        default: chromium
+        type: choice
+        options: [chromium, firefox, webkit]
+
+# Une nouvelle execution sur la meme branche annule la precedente.
+concurrency:
+  group: playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: playwright
+    env:
+      BASE_URL: https://onbricole.ca
+      BROWSER: ${{ inputs.navigateur || 'chromium' }}
+      HEADLESS: "true"
+      TIMEOUT: "10"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: playwright/requirements.txt
+
+      - name: Installer les dependances
+        run: pip install -r requirements.txt
+
+      - name: Lint
+        run: ruff check . ../shared
+
+      - name: Installer le navigateur Playwright
+        run: playwright install --with-deps ${{ env.BROWSER }}
+
+      - name: Lancer les tests
+        env:
+          MARQUEUR: ${{ inputs.marqueur }}
+        run: pytest ${MARQUEUR:+-m "$MARQUEUR"}
+
+      # Contient report.html, les captures et les traces (reports/traces/*.zip),
+      # a ouvrir sur https://trace.playwright.dev
+      - name: Publier le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: playwright/reports/
+          retention-days: 14
