@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 class _Context:
     def __init__(self, page: Page, timeout: int = 10) -> None:
         self.page = page
-        self._timeout_ms = timeout * 2000
+        self._timeout_ms = timeout * 1000
 
     def _resolve(self, locator: Locator) -> Locator:
         """Point d'extension : les composants restreignent le locator a leur racine."""

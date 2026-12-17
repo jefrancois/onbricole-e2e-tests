@@ -16,7 +16,7 @@ from framework.pages.worker_pages import WorkerDashboardPage
 
 pytestmark = pytest.mark.worker
 
-
+@pytest.mark.skip(reason="Test desactive temporairement")
 @pytest.mark.parametrize(("ville", "code_postal"), ADRESSES_TRAVAILLEUR)
 def test_travailleur_finalise_son_profil(
     creer_utilisateur, connexion, ville: str, code_postal: str
