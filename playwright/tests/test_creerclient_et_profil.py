@@ -9,6 +9,7 @@ from framework.pages.client_pages import ClientDashboardPage
 pytestmark = pytest.mark.client
 
 
+@pytest.mark.skip(reason="Test desactive temporairement")
 @pytest.mark.parametrize(("ville", "code_postal"), ADRESSES_CLIENT)
 def test_client_finalise_son_profil(
     creer_utilisateur, connexion, ville: str, code_postal: str

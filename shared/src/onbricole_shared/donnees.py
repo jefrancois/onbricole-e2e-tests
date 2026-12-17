@@ -42,7 +42,7 @@ INTERETS_CLIENT = ["Entretien et Ménage"]
 # None -> le test cree un nouveau travailleur a chaque execution.
 TRAVAILLEUR_EXISTANT: tuple[str, str] | None = None
 # (ville, code postal) de l'etape « Zone » ; ajouter des tuples pour plus de cas.
-ADRESSES_TRAVAILLEUR = [("Saguenay", "G7H 1A1")]
+ADRESSES_TRAVAILLEUR = [("Saguenay", "G7H 1A2")]
 TYPE_TRAVAILLEUR = "Occasionnel"  # « Pro » implique un abonnement payant
 COMPETENCES_TRAVAILLEUR = ["Ménage résidentiel"]
 BIO_TRAVAILLEUR = "Travailleur de test Dehb."
