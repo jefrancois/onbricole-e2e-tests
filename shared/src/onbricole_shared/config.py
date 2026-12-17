@@ -1,4 +1,7 @@
-"""Configuration centralisee, lue depuis l'environnement (et un fichier .env optionnel)."""
+"""Configuration centralisee commune aux deux projets, lue depuis l'environnement.
+
+Le fichier .env optionnel est cherche en remontant les dossiers (il vit a la racine du depot).
+"""
 from __future__ import annotations
 
 import os

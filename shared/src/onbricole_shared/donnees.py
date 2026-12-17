@@ -1,31 +1,23 @@
-"""Donnees attendues, separees de la logique des tests."""
+"""Donnees de test et resultats attendus, communs aux deux projets.
+
+Les pages sont designees par leur nom de classe : chaque projet fait correspondre ce nom a sa
+propre classe de page (voir ``tests/expectations.py`` dans chaque projet).
+"""
 from __future__ import annotations
 
-from framework.pages.public_pages import (
-    AboutPage,
-    ContactPage,
-    FaqPage,
-    GuidePage,
-    HomePage,
-    LoginPage,
-    PricingPage,
-    RegisterPage,
-    SearchPage,
-    WorkersPage,
-)
-
 # --- site public ------------------------------------------------------
-PUBLIC_PAGES = [
-    (HomePage, "On Bricole"),
-    (AboutPage, "À propos"),
-    (FaqPage, "Foire aux questions"),
-    (PricingPage, "Forfaits"),
-    (GuidePage, "Guide"),
-    (ContactPage, "Contactez-nous"),
-    (SearchPage, "On Bricole"),
-    (WorkersPage, "Travailleurs"),
-    (LoginPage, "Connexion"),
-    (RegisterPage, "Créer un compte"),
+# (nom de la classe de page, partie attendue du titre de l'onglet)
+TITRES_PAGES_PUBLIQUES = [
+    ("HomePage", "On Bricole"),
+    ("AboutPage", "À propos"),
+    ("FaqPage", "Foire aux questions"),
+    ("PricingPage", "Forfaits"),
+    ("GuidePage", "Guide"),
+    ("ContactPage", "Contactez-nous"),
+    ("SearchPage", "On Bricole"),
+    ("WorkersPage", "Travailleurs"),
+    ("LoginPage", "Connexion"),
+    ("RegisterPage", "Créer un compte"),
 ]
 HEADER_LINKS = ["/recherche", "/travailleurs", "/a-propos", "/faq", "/tarifs", "/login",
                 "/register"]

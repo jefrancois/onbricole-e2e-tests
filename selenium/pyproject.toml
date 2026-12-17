@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "../shared/src"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --html=reports/report.html --self-contained-html"
 markers = [

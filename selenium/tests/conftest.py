@@ -14,15 +14,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from dataclasses import replace
-from datetime import datetime
 from pathlib import Path
-from typing import NamedTuple
 
 import pytest
 from expectations import MOT_DE_PASSE_PAR_DEFAUT, NOM_PAR_DEFAUT
+from onbricole_shared.config import Settings
+from onbricole_shared.utilisateurs import Utilisateur, courriel_genere
 from selenium.webdriver.remote.webdriver import WebDriver
 
-from framework.config import Settings
 from framework.pages.page_factory import PageFactory
 from framework.pages.public_pages import HomePage, LoginPage, RegisterPage
 from framework.utils.driver_factory import create_driver
@@ -38,7 +37,15 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 #test ok juste un commentaire
 def pytest_html_report_title(report) -> None:
-    report.title = "On Bricole - Rapport de tests UI"
+    report.title = "On Bricole - Rapport de tests UI (Selenium)"
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_cmdline_main(config: pytest.Config) -> None:
+    """Rapport toujours dans <projet>/reports, meme si pytest est lance depuis la racine."""
+    htmlpath = getattr(config.option, "htmlpath", None)
+    if htmlpath and not Path(htmlpath).is_absolute():
+        config.option.htmlpath = str(config.rootpath / htmlpath)
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -46,6 +53,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
     settings = Settings.from_env()
     meta = config.stash[metadata_key]
+    meta["Outil"] = "Selenium"
     meta["URL testee"] = settings.base_url
     meta["Navigateur"] = config.getoption("--browser") or settings.browser
     config.stash[UTILISATEURS_CREES] = []
@@ -106,16 +114,6 @@ def fresh_site(driver: WebDriver, settings: Settings) -> PageFactory:
 
 
 # --- utilisateurs -----------------------------------------------------
-class Utilisateur(NamedTuple):
-    courriel: str
-    mot_de_passe: str
-
-
-def courriel_genere() -> str:
-    """dehb_JJMMAAAAHHMMSS@yopmail.com"""
-    return f"dehb_{datetime.now():%d%m%Y%H%M%S}@yopmail.com"
-
-
 @pytest.fixture
 def creer_utilisateur(
     fresh_site: PageFactory, request: pytest.FixtureRequest
