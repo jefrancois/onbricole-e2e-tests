@@ -1,0 +1,10 @@
+# Code commun aux projets selenium/ et playwright/.
+# Il n'est pas installe : chaque projet l'ajoute a son chemin Python (pythonpath dans son
+# pyproject.toml). Ce fichier ne sert qu'a la configuration du lint.
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "N"]
