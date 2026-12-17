@@ -1,0 +1,67 @@
+name: Tests Selenium
+
+on:
+  push:
+    branches: [Dev, main]
+    paths:
+      - "selenium/**"
+      - "shared/**"
+      - ".github/workflows/selenium.yml"
+  pull_request:
+    branches: [Dev, main]
+    paths:
+      - "selenium/**"
+      - "shared/**"
+      - ".github/workflows/selenium.yml"
+  workflow_dispatch:
+    inputs:
+      marqueur:
+        description: "Marqueur pytest a lancer (ex. smoke). Vide = tous les tests."
+        required: false
+        default: ""
+
+# Une nouvelle execution sur la meme branche annule la precedente.
+concurrency:
+  group: selenium-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: selenium
+    env:
+      BASE_URL: https://onbricole.ca
+      BROWSER: chrome
+      HEADLESS: "true"
+      TIMEOUT: "10"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: selenium/requirements.txt
+
+      - name: Installer les dependances
+        run: pip install -r requirements.txt
+
+      - name: Lint
+        run: ruff check . ../shared
+
+      # Chrome est deja installe sur ubuntu-latest ; Selenium Manager fournit le driver.
+      - name: Lancer les tests
+        env:
+          MARQUEUR: ${{ inputs.marqueur }}
+        run: pytest ${MARQUEUR:+-m "$MARQUEUR"}
+
+      - name: Publier le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-selenium
+          path: selenium/reports/
+          retention-days: 14
