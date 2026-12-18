@@ -1,67 +1,119 @@
+# =============================================================================
+# Workflow GitHub Actions : tests end-to-end Selenium
+# =============================================================================
+
+# Nom affiche dans l'onglet "Actions" de GitHub et sur les pull requests.
 name: Tests Selenium
 
+# -----------------------------------------------------------------------------
+# DECLENCHEURS : quand le workflow demarre
+# -----------------------------------------------------------------------------
 on:
+  # A chaque push sur Dev ou main (noms sensibles a la casse)...
   push:
     branches: [Dev, main]
+    # ... mais seulement si le push modifie au moins un de ces fichiers
+    # ("**" = tout le contenu du dossier, sous-dossiers compris).
     paths:
-      - "selenium/**"
-      - "shared/**"
-      - ".github/workflows/selenium.yml"
+      - "selenium/**"                       # le projet Selenium
+      - "shared/**"                         # le code commun Selenium/Playwright
+      - ".github/workflows/selenium.yml"    # ce fichier lui-meme
+  # A chaque pull request qui vise Dev ou main (ouverture + chaque nouveau
+  # commit pousse dessus), avec le meme filtre sur les fichiers modifies.
   pull_request:
     branches: [Dev, main]
     paths:
       - "selenium/**"
       - "shared/**"
       - ".github/workflows/selenium.yml"
+  # Lancement manuel : bouton "Run workflow" dans l'onglet Actions,
+  # utilisable sur n'importe quelle branche.
   workflow_dispatch:
+    # Champs proposes dans le formulaire de lancement manuel.
     inputs:
-      marqueur:
+      marqueur:                             # lu plus bas via inputs.marqueur
         description: "Marqueur pytest a lancer (ex. smoke). Vide = tous les tests."
-        required: false
-        default: ""
+        required: false                     # le champ peut rester vide
+        default: ""                         # vide par defaut = tous les tests
 
+# -----------------------------------------------------------------------------
+# CONCURRENCE : une seule execution a la fois par branche
+# -----------------------------------------------------------------------------
 # Une nouvelle execution sur la meme branche annule la precedente.
 concurrency:
+  # Identifiant du groupe : "selenium-" + la branche (ex. selenium-refs/heads/Dev).
   group: selenium-${{ github.ref }}
+  # Annule l'execution en cours du meme groupe quand une nouvelle demarre
+  # (3 push rapides = seul le dernier commit est teste).
   cancel-in-progress: true
 
+# -----------------------------------------------------------------------------
+# JOBS : ce qui est execute
+# -----------------------------------------------------------------------------
 jobs:
+  # Identifiant du job (un seul job ici).
   tests:
+    # Machine virtuelle Ubuntu fournie par GitHub, neuve a chaque execution
+    # (Chrome, git, etc. deja installes).
     runs-on: ubuntu-latest
+    # Le job est arrete s'il depasse 30 minutes (defaut GitHub : 6 heures).
     timeout-minutes: 30
+    # Toutes les commandes "run:" s'executent dans le dossier selenium/.
+    # Attention : ne s'applique PAS aux etapes "uses:" (chemins complets la-bas).
     defaults:
       run:
         working-directory: selenium
+    # Variables d'environnement visibles par toutes les etapes,
+    # lues par le framework de test.
     env:
-      BASE_URL: https://onbricole.ca
-      BROWSER: chrome
-      HEADLESS: "true"
-      TIMEOUT: "10"
+      BASE_URL: https://onbricole.ca        # site teste
+      BROWSER: chrome                       # navigateur pilote par Selenium
+      HEADLESS: "true"                      # sans fenetre (pas d'ecran sur le serveur)
+      TIMEOUT: "10"                         # attente max des elements, en secondes
+    # Etapes executees dans l'ordre ; si une etape echoue, les suivantes
+    # sont sautees (sauf celles marquees "if: always()").
     steps:
+      # 1. Clone le depot sur la machine (elle est vide au depart).
       - uses: actions/checkout@v4
 
+      # 2. Installe Python.
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-          cache: pip
+          python-version: "3.13"            # entre guillemets pour rester du texte
+          cache: pip                        # reutilise les paquets d'une execution a l'autre
+          # Fichier qui sert de cle au cache : s'il change, le cache est recree.
           cache-dependency-path: selenium/requirements.txt
 
+      # 3. Installe les dependances (pytest, selenium, ruff...) depuis
+      #    selenium/requirements.txt (grace a working-directory).
       - name: Installer les dependances
         run: pip install -r requirements.txt
 
+      # 4. Verifie la qualite du code de selenium/ (".") et de shared/.
+      #    En cas d'erreur, le job echoue ici et les tests ne sont pas lances.
       - name: Lint
         run: ruff check . ../shared
 
+      # 5. Lance les tests.
       # Chrome est deja installe sur ubuntu-latest ; Selenium Manager fournit le driver.
       - name: Lancer les tests
+        # Copie le marqueur saisi au lancement manuel dans une variable shell
+        # (vide lors d'un push ou d'une PR). Passer par env evite l'injection
+        # de commandes via le champ texte.
         env:
           MARQUEUR: ${{ inputs.marqueur }}
+        # Syntaxe bash ${VAR:+texte} : ajoute -m "<marqueur>" seulement si
+        # MARQUEUR n'est pas vide.
+        #   vide   -> pytest              (tous les tests)
+        #   smoke  -> pytest -m "smoke"   (tests @pytest.mark.smoke)
         run: pytest ${MARQUEUR:+-m "$MARQUEUR"}
 
+      # 6. Publie le rapport comme artefact telechargeable (zip en bas de la
+      #    page de l'execution).
       - name: Publier le rapport
-        if: always()
+        if: always()                        # meme si les tests ont echoue
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-selenium
-          path: selenium/reports/
-          retention-days: 14
+          name: rapport-selenium            # nom du zip
+          path: selenium/reports/           # chemin complet : "uses:" ignore working-directory
+          retention-days: 14                # supprime automatiquement apres 14 jours
