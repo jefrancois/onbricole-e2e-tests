@@ -1,77 +1,134 @@
+# =============================================================================
+# Workflow GitHub Actions : tests end-to-end Playwright
+# =============================================================================
+
+# Nom affiche dans l'onglet "Actions" de GitHub et sur les pull requests.
 name: Tests Playwright
 
+# -----------------------------------------------------------------------------
+# DECLENCHEURS : quand le workflow demarre
+# -----------------------------------------------------------------------------
 on:
+  # A chaque push sur Dev ou main (noms sensibles a la casse)...
   push:
     branches: [Dev, main]
+    # ... mais seulement si le push modifie au moins un de ces fichiers
+    # ("**" = tout le contenu du dossier, sous-dossiers compris).
     paths:
-      - "playwright/**"
-      - "shared/**"
-      - ".github/workflows/playwright.yml"
+      - "playwright/**"                     # le projet Playwright
+      - "shared/**"                         # le code commun Selenium/Playwright
+      - ".github/workflows/playwright.yml"  # ce fichier lui-meme
+  # A chaque pull request qui vise Dev ou main (ouverture + chaque nouveau
+  # commit pousse dessus), avec le meme filtre sur les fichiers modifies.
   pull_request:
     branches: [Dev, main]
     paths:
       - "playwright/**"
       - "shared/**"
       - ".github/workflows/playwright.yml"
+  # Lancement manuel : bouton "Run workflow" dans l'onglet Actions,
+  # utilisable sur n'importe quelle branche.
   workflow_dispatch:
+    # Champs proposes dans le formulaire de lancement manuel.
     inputs:
-      marqueur:
+      marqueur:                             # lu plus bas via inputs.marqueur
         description: "Marqueur pytest a lancer (ex. smoke). Vide = tous les tests."
-        required: false
-        default: ""
-      navigateur:
+        required: false                     # le champ peut rester vide
+        default: ""                         # vide par defaut = tous les tests
+      navigateur:                           # lu plus bas via inputs.navigateur
         description: "Navigateur"
         required: false
-        default: chromium
-        type: choice
-        options: [chromium, firefox, webkit]
+        default: chromium                   # valeur preselectionnee
+        type: choice                        # liste deroulante au lieu d'un champ texte
+        options: [chromium, firefox, webkit] # les 3 moteurs geres par Playwright
 
+# -----------------------------------------------------------------------------
+# CONCURRENCE : une seule execution a la fois par branche
+# -----------------------------------------------------------------------------
 # Une nouvelle execution sur la meme branche annule la precedente.
 concurrency:
+  # Identifiant du groupe : "playwright-" + la branche (ex. playwright-refs/heads/Dev).
+  # Prefixe different de Selenium : les deux workflows ne s'annulent pas entre eux.
   group: playwright-${{ github.ref }}
+  # Annule l'execution en cours du meme groupe quand une nouvelle demarre
+  # (3 push rapides = seul le dernier commit est teste).
   cancel-in-progress: true
 
+# -----------------------------------------------------------------------------
+# JOBS : ce qui est execute
+# -----------------------------------------------------------------------------
 jobs:
+  # Identifiant du job (un seul job ici).
   tests:
+    # Machine virtuelle Ubuntu fournie par GitHub, neuve a chaque execution.
     runs-on: ubuntu-latest
+    # Le job est arrete s'il depasse 30 minutes (defaut GitHub : 6 heures).
     timeout-minutes: 30
+    # Toutes les commandes "run:" s'executent dans le dossier playwright/.
+    # Attention : ne s'applique PAS aux etapes "uses:" (chemins complets la-bas).
     defaults:
       run:
         working-directory: playwright
+    # Variables d'environnement visibles par toutes les etapes,
+    # lues par le framework de test.
     env:
-      BASE_URL: https://onbricole.ca
+      BASE_URL: https://onbricole.ca        # site teste
+      # Navigateur choisi au lancement manuel ; lors d'un push ou d'une PR,
+      # inputs.navigateur est vide, donc "|| 'chromium'" prend le relais.
       BROWSER: ${{ inputs.navigateur || 'chromium' }}
-      HEADLESS: "true"
-      TIMEOUT: "10"
+      HEADLESS: "true"                      # sans fenetre (pas d'ecran sur le serveur)
+      TIMEOUT: "10"                         # attente max des elements, en secondes
+    # Etapes executees dans l'ordre ; si une etape echoue, les suivantes
+    # sont sautees (sauf celles marquees "if: always()").
     steps:
+      # 1. Clone le depot sur la machine (elle est vide au depart).
       - uses: actions/checkout@v4
 
+      # 2. Installe Python.
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-          cache: pip
+          python-version: "3.13"            # entre guillemets pour rester du texte
+          cache: pip                        # reutilise les paquets d'une execution a l'autre
+          # Fichier qui sert de cle au cache : s'il change, le cache est recree.
           cache-dependency-path: playwright/requirements.txt
 
+      # 3. Installe les dependances (pytest, playwright, ruff...) depuis
+      #    playwright/requirements.txt (grace a working-directory).
       - name: Installer les dependances
         run: pip install -r requirements.txt
 
+      # 4. Verifie la qualite du code de playwright/ (".") et de shared/.
+      #    En cas d'erreur, le job echoue ici et les tests ne sont pas lances.
       - name: Lint
         run: ruff check . ../shared
 
+      # 5. Telecharge le navigateur Playwright choisi (BROWSER) ;
+      #    --with-deps installe aussi les librairies systeme Linux dont il a besoin.
+      #    Contrairement a Selenium, Playwright utilise ses propres navigateurs.
       - name: Installer le navigateur Playwright
         run: playwright install --with-deps ${{ env.BROWSER }}
 
+      # 6. Lance les tests.
       - name: Lancer les tests
+        # Copie le marqueur saisi au lancement manuel dans une variable shell
+        # (vide lors d'un push ou d'une PR). Passer par env evite l'injection
+        # de commandes via le champ texte.
         env:
           MARQUEUR: ${{ inputs.marqueur }}
+        # Syntaxe bash ${VAR:+texte} : ajoute -m "<marqueur>" seulement si
+        # MARQUEUR n'est pas vide.
+        #   vide   -> pytest              (tous les tests)
+        #   smoke  -> pytest -m "smoke"   (tests @pytest.mark.smoke)
         run: pytest ${MARQUEUR:+-m "$MARQUEUR"}
 
+      # 7. Publie le rapport comme artefact telechargeable (zip en bas de la
+      #    page de l'execution).
       # Contient report.html, les captures et les traces (reports/traces/*.zip),
       # a ouvrir sur https://trace.playwright.dev
       - name: Publier le rapport
-        if: always()
+        if: always()                        # meme si les tests ont echoue
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-playwright
-          path: playwright/reports/
-          retention-days: 14
+          name: rapport-playwright          # nom du zip
+          path: playwright/reports/         # chemin complet : "uses:" ignore working-directory
+          retention-days: 14                # supprime automatiquement apres 14 jours

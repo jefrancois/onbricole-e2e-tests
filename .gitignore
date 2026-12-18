@@ -1,7 +1,14 @@
+# Fichiers et dossiers que git ne doit jamais suivre.
+
+# Cache du bytecode Python, recree automatiquement.
 __pycache__/
 *.pyc
+# Environnement virtuel Python (propre a chaque poste).
 .venv/
+# Configuration locale (peut contenir des reglages personnels) ; voir .env.example.
 .env
+# Caches de pytest et de ruff.
 .pytest_cache/
 .ruff_cache/
+# Rapports HTML, captures d'ecran et traces generes par les tests.
 reports/
