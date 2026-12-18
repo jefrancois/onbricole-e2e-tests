@@ -1,4 +1,7 @@
+// Reglages VS Code propres a ce depot (VS Code accepte les commentaires dans ce fichier).
 {
+    // Le terminal integre charge automatiquement les variables du fichier .env.
     "python.terminal.useEnvFile": true,
+    // Extension Claude Code Chat : demande une permission avant chaque action.
     "claudeCodeChat.permissions.yoloMode": false
 }
