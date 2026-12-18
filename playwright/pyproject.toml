@@ -1,7 +1,20 @@
+# Configuration des outils du projet Playwright (pytest et ruff).
+# Ce n'est pas un paquet installable : le fichier ne sert qu'a regler les outils.
+
+# --- pytest -------------------------------------------------------------
 [tool.pytest.ini_options]
+# Dossiers ajoutes au chemin Python : permet "from framework..." (src/) et
+# "from onbricole_shared..." (code commun) sans rien installer.
 pythonpath = ["src", "../shared/src"]
+# Dossier ou pytest cherche les tests quand on lance simplement "pytest".
 testpaths = ["tests"]
+# Options ajoutees automatiquement a chaque lancement :
+#   -ra                  : resume en fin de run des tests sautes, en echec, xfail...
+#   --strict-markers     : erreur si un test utilise un marqueur non declare ci-dessous
+#   --html=...           : genere le rapport HTML (plugin pytest-html)
+#   --self-contained-html: CSS et images integres dans le fichier, qui s'ouvre seul
 addopts = "-ra --strict-markers --html=reports/report.html --self-contained-html"
+# Marqueurs autorises (@pytest.mark.<nom>) ; filtrer avec "pytest -m <nom>".
 markers = [
     "smoke: tests rapides de non-regression",
     "flow: scenarios bout en bout composes de flux reutilisables",
@@ -11,9 +24,16 @@ markers = [
     "keyword: scenarios ecrits en mots-cles (JSON), prepares pour une interface QA future",
 ]
 
+# --- ruff (lint) -------------------------------------------------------
 [tool.ruff]
+# Longueur maximale d'une ligne (commentaires compris).
 line-length = 100
+# Version minimale de Python visee : ruff propose une syntaxe compatible 3.10.
 target-version = "py310"
 
 [tool.ruff.lint]
+# Familles de regles verifiees :
+#   E  : erreurs de style (PEP 8)          F : erreurs logiques (variable inutilisee...)
+#   I  : ordre des imports                 UP: syntaxe Python moderne
+#   B  : pieges courants (bugbear)         N : conventions de nommage
 select = ["E", "F", "I", "UP", "B", "N"]

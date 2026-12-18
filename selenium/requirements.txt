@@ -1,5 +1,14 @@
+# Dependances du projet Selenium : pip install -r requirements.txt
+# Syntaxe ">=A,<B" : au moins la version A, mais pas la version majeure B
+# (evite qu'une mise a jour majeure incompatible casse le projet).
+
+# Pilotage des navigateurs. Depuis la 4.6, Selenium Manager telecharge seul le bon driver.
 selenium>=4.20,<5
+# Lanceur de tests.
 pytest>=8.0,<9
+# Lecture du fichier .env (utilise par shared/config.py).
 python-dotenv>=1.0,<2
+# Linter (verification de la qualite du code), lance par la CI.
 ruff>=0.4
+# Generation du rapport HTML (reports/report.html).
 pytest-html>=4.1,<5
